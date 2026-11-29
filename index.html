@@ -340,11 +340,29 @@ body.ui-dark #prompt .ring-fg{stroke:#e0e0e0}
 #prompt.holding .hold-tip{opacity:0}
 .bag-list li span,.bag-big{filter:grayscale(1) brightness(.85) contrast(1.1)}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;animation-iteration-count:1!important;transition-duration:.15s!important}}
+
+/* 지하실 지도: 오른쪽 위 미니맵 + M 큰 지도 */
+#mmap{position:fixed;right:18px;top:18px;width:184px;height:184px;z-index:22;border:1px solid rgba(160,60,44,.75);background:rgba(8,6,5,.72);box-shadow:0 0 0 3px rgba(0,0,0,.35),0 8px 24px rgba(0,0,0,.5);overflow:hidden;pointer-events:none}
+#mmap canvas{width:100%;height:100%;display:block}
+#mmap .mm-n{position:absolute;left:6px;top:4px;font:700 11px "Noto Serif KR",serif;color:#c98a6a;opacity:.8}
+#mmap small{position:absolute;right:6px;bottom:4px;font:500 10px "Noto Sans KR",sans-serif;color:rgba(230,210,190,.55)}
+#mmap small kbd{font-size:9px;padding:0 4px;border:1px solid rgba(230,210,190,.35);border-radius:2px;background:none;color:inherit;box-shadow:none;min-width:0}
+#bigmap{position:fixed;inset:0;z-index:58;background:rgba(4,3,3,.86);display:flex;align-items:center;justify-content:center}
+#bigmap[hidden]{display:none}
+#bigmap .bm-box{display:flex;flex-direction:column;gap:10px;width:min(92vw,1100px,calc((92vh - 60px) * 1.5))}
+#bigmap .bm-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;color:#e8d8c4;font:600 18px "Noto Serif KR",serif;letter-spacing:.06em;border-bottom:1px solid rgba(160,60,44,.6);padding-bottom:8px}
+#bigmap .bm-head span{font:400 13px "Noto Sans KR",sans-serif;color:rgba(232,216,196,.6);letter-spacing:0}
+#bigmap .bm-head kbd{font-size:11px;padding:0 5px;border:1px solid rgba(232,216,196,.4);border-radius:2px;background:none;color:inherit;box-shadow:none}
+#bigmap canvas{width:100%;aspect-ratio:3/2;display:block;border:1px solid rgba(160,60,44,.45);background:#0a0807}
+
+#title .skipOpen{display:block;margin:12px auto 0;padding:6px 14px;border:0;background:none;color:#a0633a;font:400 16px "Jua",sans-serif;cursor:pointer;text-decoration:underline;text-underline-offset:4px;opacity:.85}
+#title .skipOpen:hover{opacity:1;color:#d0742e}
 </style>
 </head>
 <body>
 <div id="game"></div>
 <div id="hud" hidden>
+  <div id="mmap" hidden><canvas id="mmapC"></canvas><span class="mm-n">N</span><small><kbd>M</kbd> 큰 지도</small></div>
   <div id="obj"><span>목표</span><b id="objText"></b></div>
   <div id="cross"></div>
   <div id="prompt" hidden></div>
@@ -365,7 +383,8 @@ body.ui-dark #prompt .ring-fg{stroke:#e0e0e0}
 <div id="bag" hidden></div>
 <div id="toast"></div>
 <div id="slits"><div class="sl-band"></div></div>
-<div id="pause" hidden><div class="pz-box"><h2>일시정지</h2><div class="pz-btns"><button type="button" class="go" id="pzResume">계속하기</button><button type="button" id="pzChapter">이 장면 처음부터</button><button type="button" id="pzRestart">처음부터 다시</button><button type="button" id="pzTitle">타이틀로</button></div><div class="pz-set"><label>소리 크기<input type="range" id="setVol" min="0" max="1" step="0.05"></label><label>마우스 감도<input type="range" id="setSens" min="0.3" max="2.5" step="0.05"></label><label>밝기<input type="range" id="setBright" min="0.6" max="1.7" step="0.05"></label><label class="chk"><input type="checkbox" id="setShake">화면 흔들림</label></div><p class="pz-keys"><kbd>WASD</kbd>이동 <kbd>Shift</kbd>달리기 <kbd>E</kbd>살펴보기·숨기 <kbd>F</kbd>손전등 <kbd>B</kbd>가방 <kbd>Q</kbd>휴대폰 <kbd>Esc</kbd>메뉴</p></div></div>
+<div id="bigmap" hidden><div class="bm-box"><div class="bm-head"><b>보충 학습 센터 · 지하</b><span>지나온 곳만 지도에 기록돼요 · <kbd>M</kbd> 또는 <kbd>Esc</kbd> 닫기</span></div><canvas id="bigmapC"></canvas></div></div>
+<div id="pause" hidden><div class="pz-box"><h2>일시정지</h2><div class="pz-btns"><button type="button" class="go" id="pzResume">계속하기</button><button type="button" id="pzChapter">이 장면 처음부터</button><button type="button" id="pzSkipOpen">오프닝 건너뛰기 ▸ 지하실로</button><button type="button" id="pzRestart">처음부터 다시</button><button type="button" id="pzTitle">타이틀로</button></div><div class="pz-set"><label>소리 크기<input type="range" id="setVol" min="0" max="1" step="0.05"></label><label>마우스 감도<input type="range" id="setSens" min="0.3" max="2.5" step="0.05"></label><label>밝기<input type="range" id="setBright" min="0.6" max="1.7" step="0.05"></label><label class="chk"><input type="checkbox" id="setShake">화면 흔들림</label></div><p class="pz-keys"><kbd>WASD</kbd>이동 <kbd>Shift</kbd>달리기 <kbd>E</kbd>살펴보기·숨기 <kbd>F</kbd>손전등 <kbd>B</kbd>가방 <kbd>M</kbd>지도 <kbd>Q</kbd>휴대폰 <kbd>Esc</kbd>메뉴</p></div></div>
 <div id="fade"></div>
 <div id="flashHint" hidden><kbd>F</kbd>손전등</div>
 <div id="black"><p id="whisperText">레슨 시간이에요.</p></div>
@@ -378,9 +397,10 @@ body.ui-dark #prompt .ring-fg{stroke:#e0e0e0}
     <h1>레슨 시간이에요</h1>
     <p class="lead">귀여운 여우 랑이와 매일 10분 영어 공부. 오늘 밤, 레슨을 건너뛰고 잠들기 전까지는.</p>
     <button class="go" id="startBtn">시작하기</button>
+    <button type="button" class="skipOpen" id="skipOpenBtn">오프닝 건너뛰고 지하실부터 ▸</button>
     <ul class="keys"><li><kbd>WASD</kbd>이동</li><li><kbd>마우스</kbd>둘러보기</li><li><kbd>E</kbd>살펴보기</li><li><kbd>Q</kbd>휴대폰</li><li><kbd>Esc</kbd>메뉴</li></ul>
     <p class="note">헤드폰을 끼면 더 좋아요 · 약 20~30분</p>
-    <p class="note ver" id="verTag">v1.1</p>
+    <p class="note ver" id="verTag">v1.2</p>
     <div id="testBtns" hidden>
     <button type="button" class="testlink" id="from7">7일차부터 보기 (테스트용)</button>
     <button type="button" class="testlink" id="from20">20일차부터 보기 (테스트용)</button>
@@ -760,6 +780,7 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyE' || e.code === 'KeyQ') lastKey[e.code] = now;
   if (paused) { if (e.code === 'Escape' && performance.now() - pauseAt > 400) closePause(); return; }
   if (!$('bag').hidden) { if (e.code === 'KeyB') closeBag(); else if (e.code === 'Escape') closeBag(); else if (e.code === 'KeyW' || e.code === 'ArrowUp') { bagSel = Math.max(0, bagSel - 1); renderBag(); sfx.tap(); } else if (e.code === 'KeyS' || e.code === 'ArrowDown') { bagSel = Math.min(INV.length - 1, bagSel + 1); renderBag(); sfx.tap(); } keys.clear(); return; }
+  if (e.code === 'Escape' && MAP.big) { closeBigMap(); return; }
   if (e.code === 'Escape') { if (!$('paper').hidden) closePaper(false); else if ($('quiz').hidden) { openPause(); } return; }
   if (e.code === 'KeyB' && B.on && $('paper').hidden) { openBag(); return; }
   if (e.code === 'KeyE' && B.hide) { exitCab(); return; }
@@ -829,6 +850,7 @@ show(`<div style="margin:auto;color:#666;font-size:14px">잠금 화면</div>`, '
 
 // ================= 진행 도구 =================
 let run = 0; const ABORT = 'abort';
+addEventListener('unhandledrejection', e => { if (e.reason === ABORT) e.preventDefault(); });
 function sleep(ms) { const id = run; return new Promise((res, rej) => { let left = ms, last = performance.now(); const tick = () => { if (id !== run) return rej(ABORT); const now = performance.now(); if (!paused) left -= now - last; last = now; if (left <= 0) res(); else setTimeout(tick, Math.min(left, 60)); }; setTimeout(tick, Math.min(ms, 60)); }); }
 async function until(fn) { while (!fn()) await sleep(120); }
 function waitClick(el) { const id = run; return new Promise((res, rej) => el.addEventListener('click', () => { if (id !== run) rej(ABORT); else { sfx.tap(); res(); } }, { once: true })); }
@@ -1483,7 +1505,7 @@ B.scene.background = new T.Color(0x000000); B.scene.fog = new T.FogExp2(0x040405
 const ROOM_TARGETS = [];
 function bbox(x, y, z, w, h, d, mat, o = {}) { return box(x, y, z, w, h, d, mat, Object.assign({ parent: B.scene }, o)); }
 function bcol(x, z, w, d) { const c = { x0: x - w / 2, x1: x + w / 2, z0: z - d / 2, z1: z + d / 2, on: true }; B.cols.push(c); return c; }
-function bInter(x, y, z, w, h, d, it) { const m = new T.Mesh(new T.BoxGeometry(w, h, d), hitMat); m.position.set(x, y, z); m.userData.it = it; B.scene.add(m); B.targets.push(m); return m; }
+function bInter(x, y, z, w, h, d, it) { const m = new T.Mesh(new T.BoxGeometry(w, h, d), hitMat); m.position.set(x, y, z); m.userData.it = it; B.scene.add(m); B.targets.push(m); if (B.on) targets.push(m); return m; }
 function wallRy(nx, nz) { return Math.atan2(nx, nz); }
 function onWall(mesh, x, y, z, nx, nz, off = .02) { mesh.position.set(x + nx * off, y, z + nz * off); mesh.rotation.y = wallRy(nx, nz); B.scene.add(mesh); return mesh; }
 function bCollides(x, z, r) {
@@ -1913,7 +1935,7 @@ function enterBasement() {
   for (const k in B.f) delete B.f[k];
   R.on = false; if (RGI.built) RGI.g.visible = false; stamina = 1; tired = false; B.caughtN = 0;
   INV.length = 0; bagSel = 0; B.hide = null; slitG.visible = false; if (B.deskPhone) { B.deskPhone.g.visible = true; B.deskPhone.t = 2; }
-  setNumPosters();
+  setNumPosters(); mapReset();
   // 서랍 내용: 열쇠는 복도 서랍 세 곳 중 하나에 무작위로
   const far = ['hallB2', 'hallG', 'hallF'].sort(() => Math.random() - .5);
   Object.assign(CHEST_CONTENT, { study: 'noteVent', storage: 'noteKey', lost: 'notePhones', hallB1: 'scare', [far[0]]: 'key', [far[1]]: 'noteDay', [far[2]]: 'empty' });
@@ -1931,7 +1953,7 @@ function leaveBasement() {
   B.on = false; for (const t of B.timers) { clearTimeout(t); clearInterval(t); } B.timers.length = 0; stopBasementSound(); setFlash(false); $('flashHint').hidden = true; $('quiz').hidden = true; $('fade').classList.remove('on');
   scene.add(camera); if (ROOM_TARGETS.length) { targets.length = 0; targets.push(...ROOM_TARGETS); }
   R.on = false; chaseMusicStop(); CM.level = 0; if (RGI.built) RGI.g.visible = false; st3.lunging = false; st3.lunge = 0; $('stam').hidden = true; $('rsub').classList.remove('on'); $('caught').classList.remove('on', 'flash');
-  player.eye = 1.58; B.busy = false; B.shake = 0; B.crawl = null; B.hide = null; slitG.visible = false; closeBag(false); vm.visible = false;
+  player.eye = 1.58; B.busy = false; B.shake = 0; B.crawl = null; B.hide = null; slitG.visible = false; closeBag(false); vm.visible = false; $('mmap').hidden = true; MAP.big = false; $('bigmap').hidden = true;
 }
 // --- 2단계 흐름 ---
 async function basement() {
@@ -1948,14 +1970,13 @@ async function basement() {
   $('hud').hidden = false; $('clickHint').hidden = dragMode || locked; noInteract = false;
   setObjective('학습실을 살펴보자');
   B.timers.push(setTimeout(() => { if (!B.f.phone) say('…지잉. 어디서 진동 소리가 나. 앞쪽 책상 위인가?', 3200); }, 7000));
-  await until(() => B.f.monOn);
-  await until(() => B.f.solved);
-  await until(() => B.f.inStorage);
-  await until(() => B.f.noteKey);
-  await until(() => $('paper').hidden);
-  say('출구가 있긴 하구나. 근데 열쇠가 있어야 한다고?', 3000); setObjective('지하실 어딘가의 서랍에서 출구 열쇠를 찾자');
-  B.timers.push(setTimeout(() => { if (!B.f.key && !B.f.heardRangi) say('…어디선가 숨소리 같은 게 들려. 기분 탓이겠지.', 3200); }, 25000));
-  await until(() => B.f.key);
+  // 순서에 상관없이 진행돼요 (쪽지보다 열쇠를 먼저 찾아도 괜찮아요)
+  await until(() => B.f.noteKey || B.f.key || B.f.done);
+  if (!B.f.key && !B.f.done) {
+    await until(() => $('paper').hidden);
+    if (!B.f.key) { say('출구가 있긴 하구나. 근데 열쇠가 있어야 한다고?', 3000); setObjective('지하실 어딘가의 서랍에서 출구 열쇠를 찾자'); }
+    B.timers.push(setTimeout(() => { if (!B.f.key && !B.f.heardRangi) say('…어디선가 숨소리 같은 게 들려. 기분 탓이겠지.', 3200); }, 25000));
+  }
   await until(() => B.f.done);
   await stage3();
 }
@@ -1972,23 +1993,28 @@ const IS_APP = !!window.lessonApp;
 window.__appRelock = () => { if (state === 'play' && !paused && !dragMode && !document.pointerLockElement && $('quiz').hidden && $('bag').hidden && $('keypad').hidden && !phoneUp && !cut.on) { softLock = true; requestLock(); } };
 window.__appEsc = () => {
   if (state === 'title' || state === 'end') { toggleQuit(); return; }
-  if (paused) closePause(); else if (!$('bag').hidden) closeBag(); else if (!$('paper').hidden) closePaper();
+  if (paused) closePause(); else if (MAP.big) closeBigMap(); else if (!$('bag').hidden) closeBag(); else if (!$('paper').hidden) closePaper();
   else if (!$('keypad').hidden || !$('quiz').hidden) return; else if (phoneUp) lowerPhone(); else if (state === 'play') openPause();
 };
 if (IS_APP) setInterval(() => { if (document.hasFocus()) window.lessonApp.relock(); }, 400);
 function relock() {
   if (IS_APP) { window.lessonApp.relock(); return; } if (state === 'play' && !paused && !dragMode && !document.pointerLockElement && $('quiz').hidden && $('bag').hidden && !phoneUp && !cut.on) { softLock = true; requestLock(); } }
 function openPause() {
-  if (state !== 'play' || paused) return; paused = true; pauseAt = performance.now(); keys.clear();
+  if (state !== 'play' || paused) return; paused = true; pauseAt = performance.now(); keys.clear(); closeBigMap();
   $('pause').hidden = false; $('clickHint').hidden = true; unlockForUI(); if (ac && ac.state === 'running') ac.suspend();
   $('setVol').value = SET.vol; $('setSens').value = SET.sens; $('setBright').value = SET.bright; $('setShake').checked = SET.shake;
   $('pzChapter').hidden = chapterFrom === 1;
+  $('pzSkipOpen').hidden = B.on || chapterFrom >= 30;
 }
 function closePause(relockNow = true) { if (!paused) return; paused = false; $('pause').hidden = true; if (ac) ac.resume(); if (relockNow) relock(); setTimeout(() => { if (!document.pointerLockElement && !dragMode && state === 'play' && !paused) $('clickHint').hidden = false; }, 400); }
 function goTitle() { closePause(false); resetAll(); state = 'title'; $('hud').hidden = true; $('end').hidden = true; $('title').hidden = false; dayAmbience(true); }
 $('pzResume').addEventListener('click', () => closePause());
 $('pzChapter').addEventListener('click', () => { closePause(false); start(chapterFrom); });
 $('pzRestart').addEventListener('click', () => { closePause(false); start(1); });
+$('pzSkipOpen').addEventListener('click', () => { closePause(false); skipOpening(); });
+$('skipOpenBtn').addEventListener('click', () => skipOpening());
+// 오프닝(1~21일차)을 건너뛰고 지하실부터 시작해요. 진행 중이던 장면은 모두 정리돼요.
+function skipOpening() { cancelHold(); for (const id of ['paper', 'quiz', 'bag']) $(id).hidden = true; $('skip').hidden = true; document.body.classList.remove('dark', 'cut', 'phoneup', 'lesson'); start(30); }
 $('pzTitle').addEventListener('click', goTitle);
 $('setVol').addEventListener('input', e => { SET.vol = +e.target.value; applySet(); saveSet(); });
 $('setSens').addEventListener('input', e => { SET.sens = +e.target.value; saveSet(); });
@@ -2303,7 +2329,7 @@ function updateRangi(dt) {
   const p = V(player.x, 0, player.z), d = p.distanceTo(R.pos);
   let speed = 0;
   if (R.state === 'catch') { st3.speed = 0; poseRangi(dt); return; }
-  if (R.state === 'emerge') { speed = .9; }
+  if (R.state === 'emerge') { speed = 1.7; }
   const sees = R.state !== 'emerge' && rCanSee();
   if (R.state === 'patrol' || R.state === 'search') {
     if (sees) startChase();
@@ -2772,6 +2798,67 @@ addEventListener('keydown', e => { if ((state === 'title' || state === 'end') &&
   try { if (/test/.test(location.search + location.hash)) showTests(); } catch (e) {}
   $('verTag').addEventListener('click', () => { if (++n >= 3) showTests(); }); }
 
+
+// ================= 지하실 지도 (지나온 곳만 기록돼요) =================
+const MAP = { seen: new Uint8Array(GW * GH), rooms: {}, t: 0, big: false };
+const MAP_PX = 4, MAP_ROOMS = { study: '학습실', storage: '창고', lost: '분실물 보관실', rangi: '랑이의 방', exit: '출구 통제실' };
+const mapBase = document.createElement('canvas'); mapBase.width = GW * MAP_PX; mapBase.height = GH * MAP_PX; const mbg = mapBase.getContext('2d');
+function mapReset() { MAP.seen.fill(0); MAP.rooms = {}; mbg.clearRect(0, 0, mapBase.width, mapBase.height); closeBigMap(); }
+function mapPaint(i, j) {
+  const P = MAP_PX; mbg.fillStyle = '#3b332d'; mbg.fillRect(i * P, j * P, P, P);
+  mbg.fillStyle = '#c9b294';
+  if (!gw(i - 1, j)) mbg.fillRect(i * P, j * P - 1, 1.5, P + 2);
+  if (!gw(i + 1, j)) mbg.fillRect((i + 1) * P - 1.5, j * P - 1, 1.5, P + 2);
+  if (!gw(i, j - 1)) mbg.fillRect(i * P - 1, j * P, P + 2, 1.5);
+  if (!gw(i, j + 1)) mbg.fillRect(i * P - 1, (j + 1) * P - 1.5, P + 2, 1.5);
+}
+function mapSee(i, j) { const n = j * GW + i; if (MAP.seen[n] || !gw(i, j)) return; MAP.seen[n] = 1; mapPaint(i, j); }
+function mapReveal() {
+  const px = player.x / CELL, pz = player.z / CELL, Rr = 22;
+  const shut = Object.values(B.doors).filter(D => D.col.on).map(D => D.col);
+  const blocked = (x, z) => { if (!gw(Math.floor(x), Math.floor(z))) return true; const wx = x * CELL, wz = z * CELL; for (const c of shut) if (wx > c.x0 && wx < c.x1 && wz > c.z0 && wz < c.z1) return true; return false; };
+  const i0 = Math.max(0, Math.floor(px - Rr)), i1 = Math.min(GW - 1, Math.ceil(px + Rr)), j0 = Math.max(0, Math.floor(pz - Rr)), j1 = Math.min(GH - 1, Math.ceil(pz + Rr));
+  for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+    if (MAP.seen[j * GW + i] || !gw(i, j)) continue;
+    const tx = i + .5, tz = j + .5, d = Math.hypot(tx - px, tz - pz); if (d > Rr) continue;
+    const n = Math.ceil(d / .5); let ok = true;
+    for (let k = 1; k < n; k++) if (blocked(px + (tx - px) * k / n, pz + (tz - pz) * k / n)) { ok = false; break; }
+    if (ok || d < 3) mapSee(i, j);
+  }
+  // 방 안에 들어가면 방 전체가 기록돼요
+  for (const k in MAP_ROOMS) { const r = RM[k]; if (player.x > r[0] && player.x < r[2] && player.z > r[1] && player.z < r[3]) { MAP.rooms[k] = 1; if (!MAP.rooms[k + '_full']) { MAP.rooms[k + '_full'] = 1; for (let j = Math.floor(r[1] / CELL); j < r[3] / CELL; j++) for (let i = Math.floor(r[0] / CELL); i < r[2] / CELL; i++) mapSee(i, j); } } }
+}
+const seenAt = (x, z) => { const i = Math.floor(x / CELL), j = Math.floor(z / CELL); return i >= 0 && j >= 0 && i < GW && j < GH && MAP.seen[j * GW + i]; };
+// 지도 그리기: k = 1m당 픽셀, rot = 회전(미니맵은 내가 보는 방향이 위)
+function mapDraw(ctx, W, H, k, cxw, czw, rot) {
+  ctx.clearRect(0, 0, W, H);
+  ctx.save(); ctx.translate(W / 2, H / 2); ctx.rotate(rot); ctx.scale(k, k); ctx.translate(-cxw, -czw);
+  ctx.imageSmoothingEnabled = false; ctx.drawImage(mapBase, 0, 0, GW * CELL, GH * CELL);
+  // 문: 닫힌 문은 붉은 선, 열린 문은 점선
+  for (const D of Object.values(B.doors)) { const c = D.col, mx = (c.x0 + c.x1) / 2, mz = (c.z0 + c.z1) / 2; if (!seenAt(mx + .3, mz) && !seenAt(mx - .3, mz) && !seenAt(mx, mz + .3) && !seenAt(mx, mz - .3)) continue;
+    ctx.strokeStyle = D.open ? 'rgba(200,180,150,.55)' : '#c0402e'; ctx.lineWidth = .22; ctx.setLineDash(D.open ? [.18, .18] : []);
+    ctx.beginPath(); if (c.x1 - c.x0 > c.z1 - c.z0) { ctx.moveTo(c.x0, mz); ctx.lineTo(c.x1, mz); } else { ctx.moveTo(mx, c.z0); ctx.lineTo(mx, c.z1); } ctx.stroke(); }
+  ctx.setLineDash([]);
+  // 캐비닛 (숨을 곳)
+  ctx.fillStyle = '#6f8a9a'; for (const c of B_CABS) if (seenAt(c.x, c.z) || seenAt(c.x + c.nx * .5, c.z + c.nz * .5)) ctx.fillRect(c.x - .3, c.z - .3, .6, .6);
+  ctx.restore();
+  // 방 이름 (글자는 똑바로)
+  ctx.font = `600 ${Math.max(10, Math.min(15, k * 1.1))}px "Noto Serif KR", serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  const cs = Math.cos(rot), sn = Math.sin(rot);
+  for (const key in MAP_ROOMS) { if (!MAP.rooms[key]) continue; const r = RM[key], dx = ((r[0] + r[2]) / 2 - cxw) * k, dz = ((r[1] + r[3]) / 2 - czw) * k; const sx = W / 2 + dx * cs - dz * sn, sy = H / 2 + dx * sn + dz * cs; if (sx < -60 || sx > W + 60 || sy < -20 || sy > H + 20) continue; ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillText(MAP_ROOMS[key], sx + 1, sy + 1); ctx.fillStyle = key === 'rangi' ? '#e07a4a' : key === 'exit' ? '#8fc79a' : '#e4d4bf'; ctx.fillText(MAP_ROOMS[key], sx, sy); }
+}
+function mapArrow(ctx, x, y, ang, sz) { ctx.save(); ctx.translate(x, y); ctx.rotate(ang); ctx.fillStyle = 'rgba(255,207,138,.18)'; ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, sz * 3.2, -Math.PI / 2 - .5, -Math.PI / 2 + .5); ctx.fill(); ctx.fillStyle = '#ffcf8a'; ctx.strokeStyle = '#2a160a'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(0, -sz); ctx.lineTo(sz * .7, sz * .75); ctx.lineTo(0, sz * .35); ctx.lineTo(-sz * .7, sz * .75); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore(); }
+function mapCanvas(id) { const c = $(id), r = c.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1), w = Math.max(1, Math.round(r.width * d)), h = Math.max(1, Math.round(r.height * d)); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } return { ctx: c.getContext('2d'), W: w, H: h, d }; }
+function openBigMap() { if (!B.on || state !== 'play') return; MAP.big = true; $('bigmap').hidden = false; keys.clear(); cancelHold(); }
+function closeBigMap() { MAP.big = false; $('bigmap').hidden = true; }
+function updateMap(dt) {
+  const show = B.on && state === 'play' && !$('hud').hidden && !B.hide;
+  $('mmap').hidden = !show; if (!B.on) { if (MAP.big) closeBigMap(); return; }
+  MAP.t -= dt; if (MAP.t <= 0) { MAP.t = .15; mapReveal(); }
+  if (show) { const { ctx, W, H, d } = mapCanvas('mmapC'); mapDraw(ctx, W, H, 9 * d, player.x, player.z, player.yaw); mapArrow(ctx, W / 2, H / 2, 0, 7 * d); }
+  if (MAP.big) { const { ctx, W, H, d } = mapCanvas('bigmapC'), k = Math.min(W / (GW * CELL), H / (GH * CELL)); mapDraw(ctx, W, H, k, GW * CELL / 2, GH * CELL / 2, 0); const sx = W / 2 + (player.x - GW * CELL / 2) * k, sy = H / 2 + (player.z - GH * CELL / 2) * k; mapArrow(ctx, sx, sy, -player.yaw, 9 * d); }
+}
+addEventListener('keydown', e => { if (e.code !== 'KeyM' || e.repeat || paused || state !== 'play' || !B.on) return; if (MAP.big) closeBigMap(); else if ($('paper').hidden && $('quiz').hidden && $('bag').hidden) openBigMap(); });
 // ================= 루프 =================
 addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); if (typeof vmCam !== 'undefined') { vmCam.aspect = camera.aspect; vmCam.updateProjectionMatrix(); } fitPhone(); });
 let last = performance.now(), tt = 0;
@@ -2783,6 +2870,7 @@ function loop(now) {
   if (state === 'title' || state === 'end') { player.yaw = Math.sin(tt * .1) * .5 + .2; player.pitch = -.12; }
   if (cut.on) updateCut(dt); else updatePlayer(dt);
   if (B.on) updateBasement(dt);
+  updateMap(dt);
   updateArm(dt);
   updateCurtains(dt);
   if (!cut.on) standGlow.material.color.setScalar((ringing || phoneReady) && standPhone.visible ? (Math.sin(tt * (ringing ? 12 : 5)) > 0 ? 1 : .4) : .15);
