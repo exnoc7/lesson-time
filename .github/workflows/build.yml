@@ -1,0 +1,25 @@
+name: 윈도우 앱 만들기
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install
+      - run: npm run dist
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: app-v1.0
+          name: 레슨 시간이에요 (윈도우 앱)
+          body: LessonTime.exe 를 받아서 실행하면 돼요. 설치는 필요 없어요.
+          files: app/dist/LessonTime.exe
+          make_latest: true
