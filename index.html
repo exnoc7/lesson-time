@@ -400,7 +400,7 @@ body.ui-dark #prompt .ring-fg{stroke:#e0e0e0}
     <button type="button" class="skipOpen" id="skipOpenBtn">오프닝 건너뛰고 지하실부터 ▸</button>
     <ul class="keys"><li><kbd>WASD</kbd>이동</li><li><kbd>마우스</kbd>둘러보기</li><li><kbd>E</kbd>살펴보기</li><li><kbd>Q</kbd>휴대폰</li><li><kbd>Esc</kbd>메뉴</li></ul>
     <p class="note">헤드폰을 끼면 더 좋아요 · 약 20~30분</p>
-    <p class="note ver" id="verTag">v1.2</p>
+    <p class="note ver" id="verTag">v1.3</p>
     <div id="testBtns" hidden>
     <button type="button" class="testlink" id="from7">7일차부터 보기 (테스트용)</button>
     <button type="button" class="testlink" id="from20">20일차부터 보기 (테스트용)</button>
@@ -475,7 +475,7 @@ const sfx = {
   msg: () => { tone(1568, 0, .12, 'sine', .1); tone(2093, .07, .18, 'sine', .08); },
   buzz: () => { if (!ac) return; for (let k = 0; k < 2; k++) { const t = ac.currentTime + k * .5, o = ac.createOscillator(); o.type = 'sawtooth'; o.frequency.value = 150; const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 380; const g = ac.createGain(); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.12, t + .02); g.gain.setValueAtTime(.12, t + .3); g.gain.exponentialRampToValueAtTime(.0001, t + .34); o.connect(lp); lp.connect(g); g.connect(master); o.start(t); o.stop(t + .36); } },
   paper: () => burst(0, .3, 3000, .6, .1),
-  step: () => burst(0, .12, rnd(150, 230), 1.1, .12),
+  step: (v = 1) => { burst(0, .08, rnd(420, 680), 1.3, (B.on ? .42 : .3) * v); tone(rnd(80, 100), 0, .1, 'sine', (B.on ? .2 : .14) * v, 50); if (B.on) burst(.09, .14, rnd(300, 420), 2, .07 * v); },
   pickup: () => { tone(880, 0, .08, 'triangle', .06); tone(1320, .05, .1, 'triangle', .05); }
 };
 function dayAmbience(on) {
@@ -698,6 +698,15 @@ addInter(.25, .79, -1.98, .35, .1, .4, { label: '숙제하기 · 영어 숙제',
 addInter(-1.25, .7, -.72, .35, .45, .35, { label: '살펴보기 · 랑이 인형', active: () => plush.visible, use: () => { flags.plush = true; say(flags.plushTurned ? '…아까 이쪽을 보고 있었나?' : '여우랑에서 온 20일 기념 선물. 진짜 귀엽다.', 3000); } });
 addInter(.9, .2, .1, .55, .4, .45, { label: '살펴보기 · 택배 상자', active: () => parcel.visible, use: () => { flags.parcel = true; say('보낸 곳: 여우랑. …근데 우리 집 주소를 어떻게 알았지?', 3400); } });
 targets.find(m => m.userData.it.label.includes('영어 시험지')).userData.it.active = () => test.visible;
+// 날마다 상황에 맞는 혼잣말 (위에 없는 날·물건)
+const DAY_LINES = {
+  7: { 책장: '단어장 비닐… 오늘은 뜯어 볼까. 아니, 지금은 지각이야!', 포스터: '우주비행사도 영어는 해야겠지. 일단 학교부터.', '랑이 출석판': '일주일째 동그라미. 은근 뿌듯해.' },
+  20: { 옷장: '옷장은 여전히 터지기 직전이야.', 책장: '단어장 절반이나 풀었어. 랑이 덕분이야.', 포스터: '우주비행사… 영어 점수 오르면 진짜 될지도?', '랑이 출석판': '20칸째! 내일이면 21일 연속이야.' },
+  21: { 거울: '눈 밑이 퀭해. 오늘은 진짜 피곤했어.', 창문: '밖이 깜깜해. 가로등만 켜져 있네.', 옷장: '내일 입을 옷은… 내일 생각하자.', 책장: '단어장… 오늘은 진짜 못 하겠어.', 달력: '11월 27일 금요일. 내일은 토요일이야. 늦잠 자야지.', 포스터: '별이라도 보면서 자고 싶다.', '랑이 출석판': '21칸… 오늘 칸은 내일 채우지 뭐.', '랑이 인형': '…랑이 인형. 오늘따라 눈이 마주치는 것 같아.' },
+  22: { 거울: '…눈이 벌겋네. 밤새 악몽을 꿨으니까.', 침대: '다시 눕기 싫어. 그 꿈 또 꿀 것 같아.', 창문: '아침 햇살… 진짜 아침이야. 다행이다.', 옷장: '옷장은… 오늘은 열고 싶지 않아.', 책장: '영어 단어장. …오늘은 그냥 쉬자.', 달력: '11월 28일 토요일. 아무 일도 없는 평범한 주말이야.', 포스터: '우주 포스터. …평범한 내 방이야.', '랑이 출석판': '22번째 칸이 비어 있어. …비어 있는 게 맞아.', '랑이 인형': '웃는 얼굴이 오늘따라 섬뜩해. 치워 버릴까.' }
+};
+for (const part of ['거울', '침대', '창문', '옷장', '책장', '달력', '포스터', '랑이 출석판', '랑이 인형']) { if (targets.some(m => m.userData.it.label.includes(part))) hook(part, () => { const L = DAY_LINES[day] && DAY_LINES[day][part]; if (!L) return false; if (part === '침대' && day === 21) return false; say(L, 3000); return true; }); }
+
 function morningObjective() { if (day !== 7 || flags.gameDone) return; const c = k => flags[k] ? '✓' : '□'; setObjective(`학교 갈 준비 · ${c('curtain')} 커튼 열기 ${c('uniform')} 교복 입기 ${c('bag')} 가방 챙기기`); }
 async function changeClothes() { try { await card('', '후다닥 교복으로 갈아입었다', 1300); say('좋아, 교복 입었고.', 1800); morningObjective(); } catch (e) {} }
 
@@ -739,8 +748,8 @@ function updatePlayer(dt) {
     if (keys.has('ArrowLeft')) player.yaw += 1.8 * dt; if (keys.has('ArrowRight')) player.yaw -= 1.8 * dt;
     const f = ((keys.has('KeyW') || keys.has('ArrowUp')) ? 1 : 0) - ((keys.has('KeyS') || keys.has('ArrowDown')) ? 1 : 0), s = (keys.has('KeyD') ? 1 : 0) - (keys.has('KeyA') ? 1 : 0);
     const sy = Math.sin(player.yaw), cy = Math.cos(player.yaw); let vx = -sy * f + cy * s, vz = -cy * f - sy * s; const len = Math.hypot(vx, vz);
-    const run = B.on && !B.crawl && f > 0 && (keys.has('ShiftLeft') || keys.has('ShiftRight')) && !(R.on && tired), spd = B.crawl ? .85 : run ? 3.8 : 2.1;
-    if (len > 0) { vx = vx / len * spd * dt; vz = vz / len * spd * dt; if (!collides(player.x + vx, player.z)) player.x += vx; if (!collides(player.x, player.z + vz)) player.z += vz; player.bob += dt * (B.crawl ? 5 : run ? 11 : 7.5); const st = Math.floor(player.bob / Math.PI); if (st !== player.step) { player.step = st; B.crawl ? bsfx.crawl() : sfx.step(); } }
+    const run = B.on && !B.crawl && f > 0 && (keys.has('ShiftLeft') || keys.has('ShiftRight')) && !tired, spd = B.crawl ? .85 : run ? 3.8 : 2.1;
+    if (len > 0) { vx = vx / len * spd * dt; vz = vz / len * spd * dt; if (!collides(player.x + vx, player.z)) player.x += vx; if (!collides(player.x, player.z + vz)) player.z += vz; player.bob += dt * (B.crawl ? 5 : run ? 11 : 7.5); const st = Math.floor(player.bob / Math.PI); if (st !== player.step) { player.step = st; B.crawl ? bsfx.crawl() : sfx.step(run ? 1.5 : 1); } }
   }
   const amp = reduce || !SET.shake ? 0 : B.crawl ? .05 : .035, by = Math.abs(Math.sin(player.bob)) * amp;
   camera.position.set(player.x, (player.eye || 1.58) + by, player.z);
@@ -1728,7 +1737,7 @@ function buildLost() {
   bInter(R[0] + .95, .5, R[3] - .55, 1.6, .9, .8, { label: '살펴보기 · 가방 더미', use: () => say('교복 가방, 학원 가방… 이름표는 전부 뜯겨 있어.', 3000) });
   // 금고 (4단계에서 사용)
   const sx = R[2] - .45, sz = R[1] + 1.2; bbox(sx, 0, sz, .6, .7, .55, M({ color: 0x3a3d40, metalness: .6, roughness: .4 }));
-  const scr = new T.Mesh(new T.PlaneGeometry(.3, .18), new T.MeshBasicMaterial({ color: 0xff7a2a })); onWall(scr, sx - .3, .48, sz, -1, 0, .006); bcol(sx, sz, .65, .6);
+  makeSafe('lost', sx, sz, -1, 'note'); bcol(sx, sz, .65, .6);
   bInter(sx - .1, .4, sz, .5, .8, .7, { get label() { return B.f.safe2 ? '살펴보기 · 열린 금고' : B.f.key && (R.on || B.f.s4) ? '문제 풀기 · 금고' : '살펴보기 · 금고'; }, use: () => { safeLost(); return; if (!B.f.key) say('금고 화면에도 영어 문제가 떠 있어. 지금은 열 수 없어. 복도 서랍에서 출구 열쇠부터 찾자.', 3600); else say('번호 찾는 법이 이 안에 있을지도 몰라. 그치만 지금은 일단 카드키부터 찾자. 쪽지엔 "카드는 걔 방에"라고 했어.', 4200); } });
 }
 function buildExit() {
@@ -1764,12 +1773,33 @@ function buildTunnels() {
     const dust = new T.Mesh(new T.PlaneGeometry(len, .7), M({ color: 0x2c2822, roughness: 1 })); dust.rotation.x = -Math.PI / 2; dust.position.set((lo + hi) / 2, y - .315, A.z); B.scene.add(dust);
   }
 }
+
+// 금고 문: 경첩이 달려 있어 풀면 활짝 열린 채로 남아요 (nx: 앞면 방향)
+function makeSafe(key, sx, sz, nx, inside) {
+  const fx = sx + nx * .3, piv = new T.Group(); piv.position.set(fx + nx * .022, .35, sz + .245); B.scene.add(piv);
+  const steel = M({ color: 0x44484c, metalness: .65, roughness: .35 });
+  const door = new T.Mesh(new T.BoxGeometry(.04, .58, .49), steel); door.position.set(0, 0, -.245); door.castShadow = true; piv.add(door);
+  const scr = new T.Mesh(new T.PlaneGeometry(.3, .18), new T.MeshBasicMaterial({ color: 0xff7a2a })); scr.position.set(nx * .021, .13, -.245); scr.rotation.y = nx * Math.PI / 2; piv.add(scr);
+  const knob = new T.Mesh(new T.CylinderGeometry(.045, .045, .03, 16), M({ color: 0x8a8d90, metalness: .8, roughness: .3 })); knob.rotation.z = Math.PI / 2; knob.position.set(nx * .03, -.08, -.245); piv.add(knob);
+  const hdl = new T.Mesh(new T.BoxGeometry(.03, .14, .03), M({ color: 0x8a8d90, metalness: .8, roughness: .3 })); hdl.position.set(nx * .035, -.08, -.42); piv.add(hdl);
+  // 안쪽: 어두운 칸과 선반
+  const hole = new T.Mesh(new T.PlaneGeometry(.48, .56), M({ color: 0x0c0c0d, roughness: 1 })); hole.position.set(fx + nx * .003, .35, sz); hole.rotation.y = nx * Math.PI / 2; B.scene.add(hole);
+  const shelf = new T.Mesh(new T.BoxGeometry(.2, .015, .44), M({ color: 0x2a2c2e, metalness: .4, roughness: .6 })); shelf.position.set(fx + nx * .02, .3, sz); B.scene.add(shelf);
+  let item = null;
+  if (inside === 'note') { item = new T.Mesh(new T.PlaneGeometry(.14, .18), M({ color: 0xd8ccb0, roughness: 1 })); item.rotation.set(-Math.PI / 2, 0, .4); item.position.set(fx + nx * .06, .31, sz + .05); }
+  if (inside === 'card') { item = new T.Mesh(new T.BoxGeometry(.09, .004, .055), M({ color: 0xf4f0ea, roughness: .5 })); item.position.set(fx + nx * .06, .31, sz); item.rotation.y = .3; }
+  if (item) { B.scene.add(item); item.visible = false; }
+  const S = { piv, scr, item, ang: 0, target: 0, open: -nx * 1.85 };
+  (B.safes = B.safes || {})[key] = S; return S;
+}
+function setSafe(key, open, instant) { const S = B.safes && B.safes[key]; if (!S) return; S.target = open ? S.open : 0; if (instant) { S.ang = S.target; S.piv.rotation.y = S.ang; } S.scr.material.color.set(open ? 0x1a3a1a : 0xff7a2a); }
+function updateSafes(dt) { if (!B.safes) return; for (const S of Object.values(B.safes)) if (S.ang !== S.target) { S.ang += (S.target - S.ang) * Math.min(1, dt * 3); if (Math.abs(S.target - S.ang) < .003) S.ang = S.target; S.piv.rotation.y = S.ang; } }
 // --- 문, 환풍구, 서랍 ---
 function doorLabel(k) {
   const inside = isInside(k), d = B_DOORS[k];
   if (B.doors[k] && B.doors[k].open) return `닫기 · ${d.name} 문`;
   if (k === 'study') return inside ? '열기 · 문' : '빗장 풀기 · 학습실 문';
-  if (k === 'rangi' || k === 'rangiTop') return '살펴보기 · 랑이의 방 문';
+  if ((k === 'rangi' || k === 'rangiTop') && !R.on) return '살펴보기 · 랑이의 방 문';
   return `열기 · ${d.name} 문`;
 }
 function isInside(k) { const d = B_DOORS[k], R = k === 'study' ? RM.study : (k === 'rangi' || k === 'rangiTop') ? RM.rangi : (k === 'exitLeft' || k === 'exitTop') ? RM.exit : k === 'lost' ? RM.lost : RM.storage; return player.x > R[0] && player.x < R[2] && player.z > R[1] && player.z < R[3]; }
@@ -1779,7 +1809,7 @@ function doorUse(k) {
   if (B.doors[k].open) { closeDoor(k); return; }
   const inside = isInside(k);
   if (k === 'study') { if (inside) { bsfx.locked(); say(!B.f.phone ? '…문이 안 열려. 밖에서 잠겼나 봐. 어디선가 진동 소리가… 그것부터 찾아보자.' : !B.f.solved ? '안 열려… 밖에서 걸어 잠갔어. 다른 길을 찾자. 모니터 문제부터 풀어 보자.' : '안 열려. 문 말고 저 위 환풍구로 나가자.', 3400); B.f.triedDoor = true; return; } B.bar.visible = false; bsfx.clunk(); setTimeout(() => openDoor('study'), 350); say('빗장을 풀었다. 이제 학습실로 다닐 수 있겠어.', 2800); return; }
-  if (k === 'rangi' || k === 'rangiTop') { bsfx.locked(); say(B.f.key ? '…안에서 숨소리가 들려. 절대 열지 말자. 열쇠를 찾았으니 출구 통제실로 가자.' : B.f.noteKey ? '…안에서 숨소리가 들려. 절대 열지 말자. 지금은 복도 서랍에서 출구 열쇠부터 찾자.' : '…안에서 숨소리가 들려. 절대 열지 말자. 다른 방부터 살펴보자.', 3600); B.f.heardRangi = true; return; }
+  if ((k === 'rangi' || k === 'rangiTop') && !R.on) { bsfx.locked(); say(B.f.key ? '…안에서 숨소리가 들려. 절대 열지 말자. 열쇠를 찾았으니 출구 통제실로 가자.' : B.f.noteKey ? '…안에서 숨소리가 들려. 절대 열지 말자. 지금은 복도 서랍에서 출구 열쇠부터 찾자.' : '…안에서 숨소리가 들려. 절대 열지 말자. 다른 방부터 살펴보자.', 3600); B.f.heardRangi = true; return; }
   openDoor(k);
   if ((k === 'exitTop' || k === 'exitLeft') && !B.f.exitSeen) { B.f.exitSeen = true; setTimeout(() => say('"출구 통제실"… 안쪽에 커다란 보안 문이 있어.', 3000), 900); }
 }
@@ -1792,23 +1822,25 @@ function ventUse(k) {
   if (!B.f.phone) { say('안이 깜깜해. 불빛이 있어야 해… 내 폰, 혹시 책상 서랍에 있나?', 3000); return; }
   enterVent(k);
 }
-async function tweenPlayer(to, ms) { const fr = { x: player.x, z: player.z, eye: player.eye || 1.58, yaw: player.yaw, pitch: player.pitch }; let dy = (to.yaw ?? fr.yaw) - fr.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); const t0 = performance.now(); while (true) { const k = Math.min(1, (performance.now() - t0) / ms), e = k * k * (3 - 2 * k); for (const key of ['x', 'z', 'eye', 'pitch']) if (to[key] !== undefined) player[key] = fr[key] + (to[key] - fr[key]) * (key === 'eye' && to.fall ? k * k : e); player.yaw = fr.yaw + dy * e; if (k >= 1) break; await sleep(16); } }
+async function tweenPlayer(to, ms) { const tok = B.actTok; const fr = { x: player.x, z: player.z, eye: player.eye || 1.58, yaw: player.yaw, pitch: player.pitch }; let dy = (to.yaw ?? fr.yaw) - fr.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); const t0 = performance.now(); while (true) { const k = Math.min(1, (performance.now() - t0) / ms), e = k * k * (3 - 2 * k); for (const key of ['x', 'z', 'eye', 'pitch']) if (to[key] !== undefined) player[key] = fr[key] + (to[key] - fr[key]) * (key === 'eye' && to.fall ? k * k : e); player.yaw = fr.yaw + dy * e; if (k >= 1 || tok !== B.actTok) break; await sleep(16); } }
 async function enterVent(k) {
-  const v = B_VENTS[k], to = B_VENTS[v.to];
+  const v = B_VENTS[k], to = B_VENTS[v.to], tok = B.actTok;
   B.busy = true; noInteract = true; keys.clear();
   B.vents[k].target = Math.PI * .47; B.vents[v.to].target = Math.PI * .47; burst(0, .2, 900, 3, .12);
   const sx = v.x - v.nx * .45, eye = v.y + .03;
   await tweenPlayer({ x: v.x + v.nx * .4, z: v.z, eye: Math.max(eye, 1.2), yaw: Math.atan2(v.nx, v.nz), pitch: 0 }, 450);
-  await tweenPlayer({ x: sx, z: v.z, eye }, 650); bsfx.crawl();
+  if (tok !== B.actTok) return;
+  await tweenPlayer({ x: sx, z: v.z, eye }, 650); if (tok !== B.actTok) return; bsfx.crawl();
   B.crawl = { k, to: v.to, lo: Math.min(v.x, to.x), hi: Math.max(v.x, to.x), z: v.z, entryX: v.x, destX: to.x, startX: sx, left: false };
   B.busy = false; updateBHint();
   if (!B.f.crawled) { B.f.crawled = true; say('좁다… W로 천천히 기어가자. 반대편 빛이 보이는 곳까지.', 3200); }
 }
 async function exitVent(k) {
-  const v = B_VENTS[k]; B.crawl = null; B.busy = true; keys.clear();
+  const v = B_VENTS[k], tok = B.actTok; B.crawl = null; B.busy = true; keys.clear();
   let o = ventOut(v); for (let i = 0; i < 10 && bCollides(o.x, o.z, .26); i++) o = { ...o, x: o.x + v.nx * .2, z: o.z + v.nz * .2 };
   if (v.y > 1) { await tweenPlayer({ x: v.x + v.nx * .3, z: v.z }, 350); await tweenPlayer({ x: o.x, z: o.z, eye: 1.58, yaw: o.yaw, pitch: -.1, fall: true }, 330); bsfx.thud(); B.shake = .8; }
   else { await tweenPlayer({ x: o.x, z: o.z, yaw: o.yaw }, 500); await tweenPlayer({ eye: 1.58, pitch: -.05 }, 550); }
+  if (tok !== B.actTok) return;
   player.eye = 1.58; B.busy = false; noInteract = false; updateBHint();
   if (k === 'storageHi' && !B.f.inStorage) { B.f.inStorage = true; say('아야… 여긴 창고인가. 이쪽 문은 안에서 열리겠지?', 3000); setObjective('창고를 살펴보자'); }
 }
@@ -1820,7 +1852,7 @@ function openNote(html, style = 'old') {
 const CHEST_CONTENT = {};
 function chestUse(k) {
   const C = B.chests[k];
-  if (C.opened) { say(C.content === 'key' ? '이제 아무것도 없어.' : '아까 다 봤어.', 1800); return; }
+  if (C.opened) { const c0 = CHEST_CONTENT[k]; say(c0 === 'key' ? '열쇠는 챙겼어. 이제 텅 비었어.' : c0 && c0.startsWith('note') ? '아까 본 쪽지는 가방(B)에 넣어 뒀어. 다시 보려면 B.' : c0 === 'scare' ? '…쥐는 어디 갔지. 빈 서랍이야.' : '아까 봤어. 아무것도 없어.', 2400); return; }
   C.opened = true; bsfx.drawer();
   const c = CHEST_CONTENT[k];
   if (c === 'key') { const kg = new T.Group(); const gold = M({ color: 0xc9a040, metalness: .8, roughness: .3 }); const ring = new T.Mesh(new T.TorusGeometry(.03, .008, 8, 16), gold); ring.rotation.x = Math.PI / 2; kg.add(ring); const sh = new T.Mesh(new T.BoxGeometry(.012, .008, .09), gold); sh.position.z = .07; kg.add(sh); const tag = new T.Mesh(new T.SphereGeometry(.018, 10, 8), M({ color: 0xff7a2a })); tag.position.x = -.04; kg.add(tag); kg.position.set(.05, -.08, -.18); kg.rotation.y = .6; C.front.add(kg); C.item = kg; }
@@ -1836,7 +1868,7 @@ function chestUse(k) {
   }, 450);
 }
 async function pushDesk() {
-  if (B.f.pushed) { say(B.f.solved ? '이 위로 올라가면 환풍구에 닿겠어.' : '평범한 책상이야.', 2000); return; }
+  if (B.f.pushed) { say(B.f.inStorage ? '환풍구 아래로 밀어 둔 책상이야.' : '이 위로 올라가면 환풍구에 닿겠어.', 2200); return; }
   if (!B.f.solved) { say('평범한 책상이야. 낙서가 잔뜩.', 2000); return; }
   B.f.pushing = true; noInteract = true; const pd = B.deskMeshes[2], from = pd.g.position.clone(), to = V(PUSH_TO.x, 0, PUSH_TO.z);
   bsfx.scrape(); const t0 = performance.now();
@@ -1857,7 +1889,7 @@ const QUIZ1 = [['열쇠', 'key', ['door', 'lock']], ['문', 'door', ['desk', 'wa
 let quizFoxT = null;
 async function monitorUse() {
   if (!B.f.monOn) { say('까맣게 꺼져 있어. 전원 버튼도 안 보여. …어디서 진동 소리가 나. 그쪽부터 찾아보자.', 3400); return; }
-  if (B.f.solved) { say('랑이가 계속 같은 말만 반복해. "Repeat after me…"', 2600); return; }
+  if (B.f.solved) { say(R.on ? '모니터 속 랑이가 웃고 있어. …진짜 랑이는 지금 밖을 돌아다니는데.' : '랑이가 계속 같은 말만 반복해. "Repeat after me…"', 2800); return; }
   if (!B.f.monSeen) { B.f.monSeen = true; }
   noInteract = true; const ok = await quiz('문제 1', QUIZ1); noInteract = false; if (!ok) return;
   B.f.solved = true; const v = B.vents.studyHi; v.target = Math.PI * .45; bsfx.clunk();
@@ -1890,6 +1922,7 @@ function updateBasement(dt) {
     if (L.forceOff > 0) { L.forceOff -= dt; on = false; } else on = L.on && L.mode !== 'off';
     const k = on ? L.base * (.92 + Math.random() * .08) : 0; L.pl.intensity = k; L.mat.emissiveIntensity = on ? 1 : .03;
   }
+  updateSafes(dt);
   for (const D of Object.values(B.doors)) { if (D.k !== D.target) { D.k += (D.target - D.k) * Math.min(1, dt * 3.2); if (Math.abs(D.target - D.k) < .002) D.k = D.target; D.panel.position.copy(D.base).addScaledVector(D.dir, (D.w + .05) * D.k); } }
   for (const v of Object.values(B.vents)) if (v.ang !== v.target) { v.ang += (v.target - v.ang) * Math.min(1, dt * 4); if (Math.abs(v.target - v.ang) < .002) v.ang = v.target; v.piv.rotation.x = v.ang; }
   if (B.crawl && !B.busy) { const c = B.crawl; if (Math.abs(player.x - c.startX) > .5) c.left = true; if (Math.abs(player.x - c.destX) < .38) exitVent(c.to); else if (c.left && Math.abs(player.x - c.entryX) < .38) exitVent(c.k); }
@@ -1935,7 +1968,7 @@ function enterBasement() {
   for (const k in B.f) delete B.f[k];
   R.on = false; if (RGI.built) RGI.g.visible = false; stamina = 1; tired = false; B.caughtN = 0;
   INV.length = 0; bagSel = 0; B.hide = null; slitG.visible = false; if (B.deskPhone) { B.deskPhone.g.visible = true; B.deskPhone.t = 2; }
-  setNumPosters(); mapReset();
+  setNumPosters(); mapReset(); setSafe('lost', false, true); setSafe('rangi', false, true);
   // 서랍 내용: 열쇠는 복도 서랍 세 곳 중 하나에 무작위로
   const far = ['hallB2', 'hallG', 'hallF'].sort(() => Math.random() - .5);
   Object.assign(CHEST_CONTENT, { study: 'noteVent', storage: 'noteKey', lost: 'notePhones', hallB1: 'scare', [far[0]]: 'key', [far[1]]: 'noteDay', [far[2]]: 'empty' });
@@ -1946,7 +1979,7 @@ function enterBasement() {
   for (const L of B.lamps) { L.material.emissive.set(0xff1a1a); L.material.color.set(0x220000); }
   const pd = B.deskMeshes[2]; pd.g.position.set(pd.d.x, 0, pd.d.z); Object.assign(pd.col, { x0: pd.d.x - .33, x1: pd.d.x + .33, z0: pd.d.z - .25, z1: pd.d.z + .25 });
   for (const L of B.lights) L.forceOff = 0;
-  setFlash(false); $('flashHint').hidden = false; updateBHint();
+  setFlash(false); $('flashHint').hidden = false; $('stam').hidden = false; updateBHint();
 }
 function leaveBasement() {
   if (!B.on && !B.built) return;
@@ -2117,9 +2150,9 @@ let vmT = 0;
 let tired = false;
 function updateStamina(dt) {
   const moving = keys.has('KeyW'), running = moving && (keys.has('ShiftLeft') || keys.has('ShiftRight')) && !B.crawl && !tired && canMove();
-  if (R.on && running) stamina -= dt / 5; else stamina += dt / (moving ? 9 : 6);
+  if (running) stamina -= dt / 5; else stamina += dt / (moving ? 9 : 6);
   stamina = Math.max(0, Math.min(1, stamina)); if (stamina <= 0) { tired = true; tone(220, 0, .3, 'sine', .04, 160); } if (tired && stamina > .35) tired = false;
-  $('stamFill').style.width = (stamina * 100) + '%'; $('stam').classList.toggle('show', R.on && stamina < .99); $('stam').classList.toggle('tired', tired);
+  $('stamFill').style.width = (stamina * 100) + '%'; $('stam').classList.toggle('show', B.on && stamina < .99); $('stam').classList.toggle('tired', tired);
 }
 function updatePhoneHand(dt) {
   vm.visible = B.on && !!B.f.phone;
@@ -2378,7 +2411,10 @@ function updateRangi(dt) {
 async function caught(dragged) {
   if (R.state === 'catch') return; if (quizCancel) quizCancel(); R.state = 'catch'; B.busy = true; noInteract = true; keys.clear(); closeBag(false); if (!$('paper').hidden) closePaper(false);
   if (dragged && B.hide) { const c = B.hide.c; slitG.visible = false; B.hide = null; bsfx.cab(); burst(0, .3, 300, 1, .5); Object.assign(player, { x: c.x + c.nx * .7, z: c.z + c.nz * .7 }); player.eye = 1.4; say('…! 안 돼…!', 1500); }
-  if (B.crawl) B.crawl = null;
+  B.actTok = (B.actTok || 0) + 1; B.crawl = null; closeBigMap(); for (const v of Object.values(B.vents)) if (v.target > 1) v.target = .25;
+  // 어떤 동작 중이었든 일어선 자세로, 랑이 얼굴 정면을 보게 해요
+  { const e0 = player.eye || 1.58; const t1 = performance.now(); while (player.eye < 1.57) { const k = Math.min(1, (performance.now() - t1) / 180); player.eye = e0 + (1.58 - e0) * k; if (k >= 1) break; await sleep(16); } player.eye = 1.58; }
+  { let dx = R.pos.x - player.x, dz = R.pos.z - player.z, l = Math.hypot(dx, dz); if (l < .05) { dx = -Math.sin(player.yaw); dz = -Math.cos(player.yaw); l = 1; } if (l < .8) { R.pos.x = player.x + dx / l * .8; R.pos.z = player.z + dz / l * .8; } }
   // 랑이 쪽을 보게 돌리고, 얼굴이 눈앞으로
   R.yaw = Math.atan2(player.x - R.pos.x, player.z - R.pos.z);
   const toR = Math.atan2(-(R.pos.x - player.x), -(R.pos.z - player.z));
@@ -2398,6 +2434,7 @@ async function caught(dragged) {
 function respawn3() {
   catchLight.visible = false;
   st3.lunging = false; st3.lunge = 0; st3.rush = false;
+  B.crawl = null; B.hide = null; slitG.visible = false; tired = false; keys.clear();
   Object.assign(player, { x: B.ckpt.x, z: B.ckpt.z, yaw: B.ckpt.yaw, pitch: -.05 }); player.eye = 1.58; stamina = 1;
   const far = PATROL.filter(q => q.distanceTo(V(player.x, 0, player.z)) > 16); const sp = far[Math.floor(Math.random() * far.length)] || PATROL[9];
   R.pos.copy(sp); R.rush = false; R.state = 'patrol'; R.path = []; R.waitT = 2; R.voiceT = 8;
@@ -2426,9 +2463,9 @@ function buildRangiRoom() {
   const bt = new T.CanvasTexture(c); bt.encoding = T.sRGBEncoding; const bm = new T.Mesh(new T.PlaneGeometry(1.6, .8), M({ map: bt, roughness: .9 })); onWall(bm, 11.5 * K, 1.6, Rm[3], 0, -1, .02);
   bInter(11.5 * K, 1.6, Rm[3] - .2, 1.6, .8, .4, { label: '살펴보기 · 출석판', use: () => say('21칸까지 동그라미… 22번째 칸엔 빨간 X. 어젯밤이야.', 3200) });
   // 금고 (4단계에서 문제)
-  const sx = Rm[0] + .5, sz = Rm[1] + .7; bbox(sx, 0, sz, .6, .7, .55, M({ color: 0x3a3d40, metalness: .6, roughness: .4 })); const scr = new T.Mesh(new T.PlaneGeometry(.3, .18), new T.MeshBasicMaterial({ color: 0xff7a2a })); onWall(scr, sx + .3, .48, sz, 1, 0, .006); bcol(sx, sz, .65, .6);
-  bInter(sx + .1, .4, sz, .5, .8, .7, { get label() { return B.f.card ? '살펴보기 · 빈 금고' : '문제 풀기 · 금고'; }, use: () => { safeRangi(); return; if (R.on && !B.f.s3done) { B.f.s3done = true; say('…금고다. 화면에 또 영어 문제. 카드키는 분명 이 안에 있어.', 3400); } else say('카드키는 이 금고 안에 있어. 영어 문제를 풀어야 열리는데… 랑이가 돌아오기 전에 서두르자.', 3600); } });
-  bInter(NX, .3, NZ2, 1.8, .5, 1.4, { label: '살펴보기 · 담요 더미', use: () => say('아직 따뜻해… 방금까지 여기 누워 있었어.', 2800) });
+  const sx = Rm[0] + .5, sz = Rm[1] + .7; bbox(sx, 0, sz, .6, .7, .55, M({ color: 0x3a3d40, metalness: .6, roughness: .4 })); makeSafe('rangi', sx, sz, 1, 'card'); bcol(sx, sz, .65, .6);
+  bInter(sx + .1, .4, sz, .5, .8, .7, { get label() { return B.f.card ? '살펴보기 · 열린 금고' : '문제 풀기 · 금고'; }, use: () => { safeRangi(); return; if (R.on && !B.f.s3done) { B.f.s3done = true; say('…금고다. 화면에 또 영어 문제. 카드키는 분명 이 안에 있어.', 3400); } else say('카드키는 이 금고 안에 있어. 영어 문제를 풀어야 열리는데… 랑이가 돌아오기 전에 서두르자.', 3600); } });
+  bInter(NX, .3, NZ2, 1.8, .5, 1.4, { label: '살펴보기 · 담요 더미', use: () => say(B.caughtN ? '담요 더미… 날 잡아 왔던 그 냄새가 나.' : '아직 따뜻해… 방금까지 여기 누워 있었어.', 2800) });
   const rl = new T.PointLight(0xffb07a, .35, 6, 2); rl.position.set(NX, 2.4, NZ2); S.add(rl);
 }
 // --- 3단계 흐름 ---
@@ -2533,20 +2570,20 @@ function readNumPoster(p) {
 }
 // --- 금고 ---
 async function safeLost() {
-  if (!B.f.key) { say('금고 화면에도 영어 문제가 떠 있어. 지금은 열 수 없어. 복도 서랍에서 출구 열쇠부터 찾자.', 3600); return; }
+  if (B.f.safe2) { say(B.f.codeOk ? '활짝 열린 빈 금고야. 번호는 이미 맞췄어.' : '활짝 열린 빈 금고야. 안에 있던 쪽지는 가방(B)에 넣어 뒀어.', 2800); return; }
+  if (!B.f.key) { say(B.f.noteKey ? '금고 화면에 영어 문제가 떠 있어. 지금은 안 열려. 복도 서랍에서 출구 열쇠부터 찾자.' : '금고 화면에 영어 문제가 떠 있어. 지금은 안 열려. 다른 곳부터 살펴보자.', 3600); return; }
   if (!R.on && !B.f.s4) { say('금고 화면에 영어 문제가 떠 있어. 지금은 출구 통제실 보안 문에 열쇠부터 꽂아 보자.', 3400); return; }
-  if (B.f.safe2) { say('이미 열었어. 쪽지는 가방(B)에 있어.', 2200); return; }
   noInteract = true; const ok = await quiz('금고 · 문제 2', QUIZ2, 'blank'); noInteract = false; if (!ok) return;
-  B.f.safe2 = true; bsfx.clunk(); B.safe2Door && (B.safe2Door.rotation.y = -1.6);
+  B.f.safe2 = true; bsfx.clunk(); setSafe('lost', true); tone(300, .2, .5, 'sine', .05, 180);
   readNote('n6', '분실물실 금고의 쪽지', '번호는 랑이 포스터<br>네 장에 숨어 있어.<br><br>랑이가 든 숫자 카드,<br>귀퉁이 발바닥 개수가<br>그 숫자의 자리야.<br><span style="opacity:.6">발바닥 1개 = 첫째 자리</span>');
   B.f.rule = true; updateMemo(); setTimeout(() => say('포스터…! 지하실 곳곳에 붙은 "행운의 숫자" 포스터를 찾아보자.', 3400), 600); obj4();
 }
 async function safeRangi() {
   if (!B.f.s3done) { B.f.s3done = true; }
   if (!B.f.codeOk && !B.f.card) say('카드키가 이 안에 있겠지. 순서는 번호가 먼저지만… 온 김에 열어 두자.', 3000);
-  if (B.f.card) { say('금고는 비었어. 카드키는 가방에 있어.', 2000); return; }
+  if (B.f.card) { say(B.f.cardOk ? '활짝 열린 빈 금고야. 카드키는 이미 썼어.' : '활짝 열린 빈 금고야. 카드키는 가방(B)에 있어.', 2600); return; }
   noInteract = true; const ok = await quiz('금고 · 문제 3', QUIZ3, 'order'); noInteract = false; if (!ok) return;
-  B.f.card = true; bsfx.clunk(); bsfx.key(); obj4(); invAdd({ id: 'card', icon: '💳', name: '카드키', desc: '여우 얼굴이 그려진 하얀 카드. "보충 학습 센터 · 관리자". 보안 문 카드 리더에 대면 될 것 같다.' });
+  B.f.card = true; bsfx.clunk(); bsfx.key(); setSafe('rangi', true); obj4(); invAdd({ id: 'card', icon: '💳', name: '카드키', desc: '여우 얼굴이 그려진 하얀 카드. "보충 학습 센터 · 관리자". 보안 문 카드 리더에 대면 될 것 같다.' });
   say(B.f.codeOk ? '카드키다! 이제 출구 통제실 카드 리더로 가자.' : '카드키다! 번호판도 풀어야 해. 번호부터 마저 찾자.', 3200); obj4();
 }
 // --- 보안 문: 번호판과 카드 리더 ---
@@ -2735,20 +2772,20 @@ async function ending() {
   say('지웠다. 이제 끝이야.', 2200); await sleep(2400);
   say('엄마: "밥 먹어~!"', 2400); tone(330, 0, .2, 'sine', .03); await sleep(2500);
   say('네~! 지금 가요!', 2000);
-  phoneLocked = false; $('putdown').hidden = false; lowerPhone(); hasPhone = false; placePhone(-1.25, .56, .35, .6); phoneReady = false; updateHint();
+  phoneLocked = false; $('putdown').hidden = false; lowerPhone(); hasPhone = false; dockPhone(); phoneReady = false; updateHint(); say('폰은 거치대에 올려 두고…', 1800);
   flags.canLeave = true; setObjective('밥 먹으러 나가자 (방문)');
   await until(() => flags.leave);
   noInteract = true; setObjective(''); $('hud').hidden = true; unlockForUI();
   $('fade').classList.add('on'); sfx.step(); await sleep(400); sfx.step(); await sleep(400); bsfx.slide && burst(0, .3, 400, 1, .2); await sleep(900);
-  // 빈 방: 침대 위 휴대폰
-  const PH = standPhone.position.clone();
-  cut.pos.set(1.55, 1.75, 2.1); cut.look.copy(PH); cut.fov = 60; cut.roll = 0; cutTo(V(1.55, 1.75, 2.1), PH, 60, 0, .4); cut.on = true;
+  // 빈 방: 책상 거치대 위 휴대폰
+  dockPhone(); const PH = standPhone.position.clone(), NRM = V(0, 1, 0).applyQuaternion(standPhone.quaternion).normalize();
+  cut.pos.set(.3, 1.75, 2.0); cut.look.copy(PH); cut.fov = 50; cut.roll = 0; cutTo(V(.3, 1.75, 2.0), PH, 50, 0, .4); cut.on = true;
   $('fade').classList.remove('on'); await sleep(2600);
   standGlow.material.map = scrTex; standGlow.material.needsUpdate = true; standGlow.material.color.setScalar(1); phoneLight.color.set(0xfff0e0); phoneLight.intensity = .3; phoneLight.position.copy(PH).add(V(0, .15, 0));
-  for (let i = 0; i <= 40; i++) { drawInstall(i / 40); if (i === 1) cutTo(V(.4, 1.5, 1.4), PH, 40, 0, .35); await sleep(100); }
+  for (let i = 0; i <= 40; i++) { drawInstall(i / 40); if (i === 1) cutTo(V(-.7, 1.35, -.6), PH, 40, 0, .35); await sleep(100); }
   await sleep(500);
   drawScreen({ time: '7:42', text: '다시 만나서 반가워요 🙂', st: 1, red: false }); sfx.msg(); sfx.buzz();
-  cutTo(PH.clone().add(V(.05, .5, .12)), PH, 22, 0, .9); await sleep(2600);
+  cutTo(PH.clone().addScaledVector(NRM, .42).add(V(0, .06, 0)), PH, 30, 0, .9); await sleep(2600);
   // 마지막 얼굴
   $('black').classList.add('on'); await sleep(900);
   const wrap = $('faceWrap'); wrap.hidden = false; const face = createFace(wrap); sting(false);
@@ -2852,7 +2889,7 @@ function mapCanvas(id) { const c = $(id), r = c.getBoundingClientRect(), d = Mat
 function openBigMap() { if (!B.on || state !== 'play') return; MAP.big = true; $('bigmap').hidden = false; keys.clear(); cancelHold(); }
 function closeBigMap() { MAP.big = false; $('bigmap').hidden = true; }
 function updateMap(dt) {
-  const show = B.on && state === 'play' && !$('hud').hidden && !B.hide;
+  const show = B.on && state === 'play' && !$('hud').hidden && !B.hide && R.state !== 'catch';
   $('mmap').hidden = !show; if (!B.on) { if (MAP.big) closeBigMap(); return; }
   MAP.t -= dt; if (MAP.t <= 0) { MAP.t = .15; mapReveal(); }
   if (show) { const { ctx, W, H, d } = mapCanvas('mmapC'); mapDraw(ctx, W, H, 9 * d, player.x, player.z, player.yaw); mapArrow(ctx, W / 2, H / 2, 0, 7 * d); }
