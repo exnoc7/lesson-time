@@ -1919,7 +1919,15 @@ function saveSet() { try { localStorage.setItem('lesson-settings', JSON.stringif
 function applySet() { if (master) master.gain.value = SET.vol; renderer.toneMappingExposure = 1.05 * SET.bright; }
 let paused = false, chapterFrom = 1, intentUnlock = false, softLock = false, pauseAt = 0;
 function unlockForUI() { if (document.pointerLockElement) { intentUnlock = true; document.exitPointerLock(); } }
-function relock() { if (state === 'play' && !paused && !dragMode && !document.pointerLockElement && $('quiz').hidden && $('bag').hidden && !phoneUp && !cut.on) { softLock = true; requestLock(); } }
+const IS_APP = !!window.lessonApp;
+window.__appRelock = () => { if (state === 'play' && !paused && !dragMode && !document.pointerLockElement && $('quiz').hidden && $('bag').hidden && $('keypad').hidden && !phoneUp && !cut.on) { softLock = true; requestLock(); } };
+window.__appEsc = () => {
+  if (paused) closePause(); else if (!$('bag').hidden) closeBag(); else if (!$('paper').hidden) closePaper();
+  else if (!$('keypad').hidden || !$('quiz').hidden) return; else if (phoneUp) lowerPhone(); else if (state === 'play') openPause();
+};
+if (IS_APP) setInterval(() => { if (document.hasFocus()) window.lessonApp.relock(); }, 400);
+function relock() {
+  if (IS_APP) { window.lessonApp.relock(); return; } if (state === 'play' && !paused && !dragMode && !document.pointerLockElement && $('quiz').hidden && $('bag').hidden && !phoneUp && !cut.on) { softLock = true; requestLock(); } }
 function openPause() {
   if (state !== 'play' || paused) return; paused = true; pauseAt = performance.now(); keys.clear();
   $('pause').hidden = false; $('clickHint').hidden = true; unlockForUI(); if (ac && ac.state === 'running') ac.suspend();
