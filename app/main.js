@@ -42,6 +42,7 @@ ipcMain.on('relock', e => {
   e.sender.executeJavaScript('window.__appRelock && window.__appRelock()', true).catch(() => {});
 });
 ipcMain.on('retry', () => loadGame());
+ipcMain.on('quit', () => app.quit());
 
 app.whenReady().then(create);
 app.on('window-all-closed', () => app.quit());

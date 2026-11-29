@@ -18,7 +18,7 @@ jobs:
       - run: npm run dist
       - uses: softprops/action-gh-release@v2
         with:
-          tag_name: app-v1.0
+          tag_name: app-v1.1
           name: 레슨 시간이에요 (윈도우 앱)
           body: LessonTime.exe 를 받아서 실행하면 돼요. 설치는 필요 없어요.
           files: app/dist/LessonTime.exe
