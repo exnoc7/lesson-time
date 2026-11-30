@@ -35,6 +35,7 @@ body.phoneup #game canvas{filter:blur(3px) brightness(.7)}
 kbd{display:inline-block;min-width:22px;padding:0 6px;margin-right:6px;border:1px solid rgba(255,255,255,.5);border-radius:5px;background:rgba(0,0,0,.35);font:500 12px/20px "Noto Sans KR",sans-serif;text-align:center;color:#fff}
 #phoneHint{position:absolute;right:22px;bottom:22px;padding:10px 16px;border-radius:14px;background:rgba(20,16,12,.75);font-size:15px;box-shadow:0 6px 20px rgba(0,0,0,.4);animation:hintbuzz 1.2s ease-in-out infinite}
 @keyframes hintbuzz{0%,60%,100%{transform:none}65%{transform:translateX(-3px) rotate(-2deg)}70%{transform:translateX(3px) rotate(2deg)}75%{transform:translateX(-2px)}80%{transform:none}}
+body.is-app #clickHint{display:none!important}
 #clickHint{position:absolute;left:50%;top:66%;transform:translateX(-50%);padding:8px 14px;border-radius:10px;background:rgba(0,0,0,.55);font-size:14px}
 #sub{position:fixed;left:50%;bottom:5vh;transform:translateX(-50%);width:min(92vw,680px);text-align:center;font-size:19px;line-height:1.5;color:#fff;text-shadow:0 2px 6px #000,0 0 18px rgba(0,0,0,.8);opacity:0;transition:opacity .4s;pointer-events:none;z-index:40}
 #sub.on{opacity:1}
@@ -400,7 +401,7 @@ body.ui-dark #prompt .ring-fg{stroke:#e0e0e0}
     <button type="button" class="skipOpen" id="skipOpenBtn">오프닝 건너뛰고 지하실부터 ▸</button>
     <ul class="keys"><li><kbd>WASD</kbd>이동</li><li><kbd>마우스</kbd>둘러보기</li><li><kbd>E</kbd>살펴보기</li><li><kbd>Q</kbd>휴대폰</li><li><kbd>Esc</kbd>메뉴</li></ul>
     <p class="note">헤드폰을 끼면 더 좋아요 · 약 20~30분</p>
-    <p class="note ver" id="verTag">v1.3</p>
+    <p class="note ver" id="verTag">v1.4</p>
     <div id="testBtns" hidden>
     <button type="button" class="testlink" id="from7">7일차부터 보기 (테스트용)</button>
     <button type="button" class="testlink" id="from20">20일차부터 보기 (테스트용)</button>
@@ -1994,12 +1995,13 @@ async function basement() {
   await sleep(1500);
   enterBasement(); state = 'play'; document.body.classList.add('ui-dark');
   Object.assign(player, { x: B_SPAWN.x, z: B_SPAWN.z, yaw: B_SPAWN.yaw, pitch: -.18 }); player.eye = 1.08;
+  B.busy = true; noInteract = true; keys.clear(); // 정신 차리는 동안은 움직일 수 없어요
   $('cardT').textContent = ''; await card('보충 학습 센터', '', 2400);
   document.body.classList.remove('dark', 'cut', 'phoneup'); $('black').classList.remove('on');
   say('…으….', 1800); await sleep(2200);
   say('…여기 어디야? 의자에 앉은 채로 잠들었던 거야?', 3200); await sleep(3000);
   { const t0 = performance.now(); while (true) { const k = Math.min(1, (performance.now() - t0) / 900); player.eye = 1.08 + .5 * k * (2 - k); if (k >= 1) break; await sleep(16); } }
-  player.eye = 1.58;
+  player.eye = 1.58; B.busy = false; keys.clear();
   $('hud').hidden = false; $('clickHint').hidden = dragMode || locked; noInteract = false;
   setObjective('학습실을 살펴보자');
   B.timers.push(setTimeout(() => { if (!B.f.phone) say('…지잉. 어디서 진동 소리가 나. 앞쪽 책상 위인가?', 3200); }, 7000));
@@ -2023,6 +2025,7 @@ function applySet() { if (master) master.gain.value = SET.vol; renderer.toneMapp
 let paused = false, chapterFrom = 1, intentUnlock = false, softLock = false, pauseAt = 0;
 function unlockForUI() { if (document.pointerLockElement) { intentUnlock = true; document.exitPointerLock(); } }
 const IS_APP = !!window.lessonApp;
+if (IS_APP) document.body.classList.add('is-app');
 window.__appRelock = () => { if (state === 'play' && !paused && !dragMode && !document.pointerLockElement && $('quiz').hidden && $('bag').hidden && $('keypad').hidden && !phoneUp && !cut.on) { softLock = true; requestLock(); } };
 window.__appEsc = () => {
   if (state === 'title' || state === 'end') { toggleQuit(); return; }
@@ -2623,11 +2626,15 @@ function readerUse() {
 async function checkEscape() {
   if (!(B.f.codeOk && B.f.cardOk) || B.f.doorOpen) return;
   B.f.doorOpen = true; await sleep(900);
-  bsfx.bang(); B.shake = .6; setObjective('계단으로 올라가 탈출하자');
+  // 문이 열리면 랑이는 멈추고, 문 너머 빛이 쏟아져 그대로 깨어나요
+  if (R.on) { R.state = 'patrol'; R.rush = false; R.path = []; R.waitT = 99; }
+  B.busy = true; noInteract = true; keys.clear(); cancelHold(); chaseMusicStop && chaseMusicStop();
+  bsfx.bang(); B.shake = .6; setObjective('');
   B.escLight.visible = true; const t0 = performance.now();
-  while (true) { const k = Math.min(1, (performance.now() - t0) / 2200); B.secDoor.position.y = 1.15 + k * 2.35; B.secPlane.position.y = 1.15 + k * 2.35; B.escLight.intensity = k * 2.2; if (k >= 1) break; await sleep(16); }
-  say('열렸다…! 계단이야. 빛이 보여!', 2600);
-  if (R.on) { setTimeout(() => { if (!B.f.escaped && R.on) { R.state = 'search'; R.rush = true; setGoal(V(player.x, 0, player.z)); rsay('chase'); } }, 2500); }
+  { const toYaw = Math.atan2(-(B.secDoor.position.x - player.x), -(B.secDoor.position.z - player.z)); tweenPlayer({ yaw: toYaw, pitch: .05 }, 900); }
+  while (true) { const k = Math.min(1, (performance.now() - t0) / 2200); B.secDoor.position.y = 1.15 + k * 2.35; B.secPlane.position.y = 1.15 + k * 2.35; B.escLight.intensity = k * 6; if (k >= 1) break; await sleep(16); }
+  say('열렸다…! 빛이…', 2200); await sleep(1300);
+  B.f.escaped = true;
 }
 function obj4() {
   if (!R.on || B.f.doorOpen) return;
@@ -2640,7 +2647,7 @@ function obj4() {
     else step = '[보안 문 2/3 · 번호] 출구 통제실 번호판에 번호를 넣자 (가방 메모 참고)';
   } else if (!B.f.cardOk) {
     step = !B.f.card ? '[보안 문 3/3 · 카드] 랑이의 방 금고에서 카드키를 꺼내자' : '[보안 문 3/3 · 카드] 출구 통제실 카드 리더에 카드키를 대자';
-  } else step = '계단으로 올라가 탈출하자';
+  } else return; // 세 개 다 풀리면 문이 열리며 바로 깨어나요
   setObjective(step);
 }
 function buildStage4() {
